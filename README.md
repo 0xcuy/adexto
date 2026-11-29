@@ -728,6 +728,18 @@ npx next build && npx next start -p 3100                            # NEXT_PUBLI
 
 One thing this does not isolate: with a 0G storage key in `.env.local`, a local launch still anchors its metadata on 0G mainnet, which costs about 0.0013 0G per launch.
 
+### Pre-buy diligence gate (PoC)
+
+`GET /api/diligence?symbol=&chainId=` runs four checks on one market before an agent quotes or buys it: the X account's age and identity, the account's own posting, what strangers post about the ticker or contract, and whether the official site names the token. Every check is a deterministic rule over an AIsa data-API answer (`twitter/user/info`, `twitter/user/last_tweets`, `twitter/user_about`, `twitter/tweet/advanced_search`, `tavily/extract`) — no model in the path, so nothing can be invented. Each finding carries the page it was read from, the report sums the settled cost of every call from AIsa's `x-aisa-customer-cost-micros-usd` header, and a check that could not run is `unknown`: the verdict is `red_flag` on any failing check, `review` while anything is unverified, and `pass` only when all four concluded clean.
+
+Set `AISA_API_KEY` in `.env.local` to run it. The checks cost real AIsa credit per call, capped per call by `AISA_MAX_CALL_USD` (default $0.02) and per report by `AISA_DILIGENCE_MAX_USD` (default $0.05). To see it over the live registry:
+
+```bash
+node scripts/pull-live-registry.mjs      # refresh .data/projects.json (13 live markets)
+npm run dev                              # in another terminal
+node scripts/diligence-demo.mjs          # first 8 live markets, one row each
+```
+
 ### A note on reserved tickers
 
 There are two layers, and they bind different people.
